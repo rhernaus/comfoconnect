@@ -87,6 +87,22 @@ class Bridge(object):
 
         return self._socket is not None
 
+    def _recv_exact(self, length: int, timeout: int = 1) -> bytes:
+        """Read exactly length bytes from the non-blocking socket."""
+        data = bytearray()
+        while len(data) < length:
+            ready = select.select([self._socket], [], [], timeout)
+            if not ready[0]:
+                raise BrokenPipeError()
+
+            chunk = self._socket.recv(length - len(data))
+            if not chunk:
+                raise BrokenPipeError()
+
+            data.extend(chunk)
+
+        return bytes(data)
+
     def read_message(self, timeout=1) -> Message:
         """Read a message from the connection."""
 
@@ -100,17 +116,11 @@ class Bridge(object):
             return None
 
         # Read packet size
-        msg_len_buf = self._socket.recv(4)
-        if not msg_len_buf:
-            # No data, but there has to be.
-            raise BrokenPipeError()
+        msg_len_buf = self._recv_exact(4, timeout)
 
         # Read rest of packet
         msg_len = struct.unpack('>L', msg_len_buf)[0]
-        msg_buf = self._socket.recv(msg_len)
-        if not msg_buf:
-            # No data, but there has to be.
-            raise BrokenPipeError()
+        msg_buf = self._recv_exact(msg_len, timeout)
 
         # Decode message
         message = Message.decode(msg_len_buf + msg_buf)

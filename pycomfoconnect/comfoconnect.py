@@ -107,7 +107,8 @@ PRODUCT_ID_MAP = {
     7: "KNXGateway",
     8: "Service Tool",
     9: "Production test tool",
-    10: "Design verification test tool"
+    10: "Design verification test tool",
+    222: "ComfoConnect Pro",
 }
 
 class ComfoConnect(object):
@@ -408,8 +409,12 @@ class ComfoConnect(object):
                     pass
 
                 elif message.cmd.type == GatewayOperation.CnNodeNotificationType:
+                    product_name = PRODUCT_ID_MAP.get(
+                        message.msg.productId,
+                        "Unknown product %d" % message.msg.productId,
+                    )
                     _LOGGER.info('CnNodeNotificationType: %s @ Node Id %d [%s]', 
-                        PRODUCT_ID_MAP[message.msg.productId], 
+                        product_name,
                         message.msg.nodeId, 
                         message.msg.NodeModeType.Name(message.msg.mode))
                     # TODO: We should probably handle these somehow
